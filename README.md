@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://1mj0t4h.github.io/jotahtodo/"><strong>Abrir jotahtodo →</strong></a>
+</p>
+
+<p align="center">
   <a href="../../actions/workflows/ci.yml"><img src="../../actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT" />
 </p>
