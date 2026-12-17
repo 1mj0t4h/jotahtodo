@@ -119,6 +119,37 @@ describe('column validation', () => {
   })
 })
 
+describe('label validation', () => {
+  const newLabel = (overrides: Record<string, unknown> = {}) => ({
+    name: 'Urgente',
+    color: 'red',
+    createdAt: serverTimestamp(),
+    ...overrides,
+  })
+
+  it('lets the owner create, edit and delete labels', async () => {
+    const labels = collection(asUser(ALICE), 'users', ALICE, 'labels')
+    const ref = await assertSucceeds(addDoc(labels, newLabel()))
+    await assertSucceeds(updateDoc(ref, { name: 'ASAP', color: 'orange' }))
+    await assertSucceeds(deleteDoc(ref))
+  })
+
+  it('rejects invalid labels', async () => {
+    const labels = collection(asUser(ALICE), 'users', ALICE, 'labels')
+    await assertFails(addDoc(labels, newLabel({ name: '' })))
+    await assertFails(addDoc(labels, newLabel({ name: 'x'.repeat(31) })))
+    await assertFails(addDoc(labels, newLabel({ color: '#ff0000' })))
+    await assertFails(addDoc(labels, newLabel({ extra: true })))
+  })
+
+  it('keeps labels private', async () => {
+    await setDoc(doc(asUser(ALICE), 'users', ALICE, 'labels', 'l1'), newLabel())
+    await assertFails(getDoc(doc(asUser(BOB), 'users', ALICE, 'labels', 'l1')))
+    await assertFails(addDoc(collection(asUser(BOB), 'users', ALICE, 'labels'), newLabel()))
+    await assertFails(getDocs(collection(asGuest(), 'users', ALICE, 'labels')))
+  })
+})
+
 describe('task validation', () => {
   it('accepts a valid task', async () => {
     await assertSucceeds(addDoc(collection(asUser(ALICE), 'users', ALICE, 'tasks'), newTask()))
@@ -143,6 +174,25 @@ describe('task validation', () => {
     )
     await assertFails(updateDoc(ref, { title: 'Sin updatedAt' }))
     await assertFails(updateDoc(ref, { createdAt: serverTimestamp(), updatedAt: serverTimestamp() }))
+  })
+
+  it('accepts labels and a due date', async () => {
+    const tasks = collection(asUser(ALICE), 'users', ALICE, 'tasks')
+    await assertSucceeds(addDoc(tasks, newTask({ labelIds: ['l1', 'l2'], dueDate: '2026-12-24' })))
+    await assertSucceeds(addDoc(tasks, newTask({ labelIds: [], dueDate: null })))
+  })
+
+  it('rejects invalid labels or due dates', async () => {
+    const tasks = collection(asUser(ALICE), 'users', ALICE, 'tasks')
+    await assertFails(addDoc(tasks, newTask({ labelIds: 'l1' })))
+    await assertFails(addDoc(tasks, newTask({ labelIds: Array.from({ length: 11 }, (_, i) => `l${i}`) })))
+    await assertFails(addDoc(tasks, newTask({ dueDate: 'mañana' })))
+    await assertFails(addDoc(tasks, newTask({ dueDate: 20261224 })))
+  })
+
+  it('still lets old tasks without labels or dates be moved', async () => {
+    const ref = doc(asUser(ALICE), 'users', ALICE, 'tasks', 'task-1')
+    await assertSucceeds(updateDoc(ref, { position: 4096, updatedAt: serverTimestamp() }))
   })
 
   it('lets the owner delete tasks', async () => {

@@ -18,6 +18,22 @@ service cloud.firestore {
       return (value is int || value is float) && value >= 0 && value < 1000000000000000;
     }
 
+    function isLabelColor(value) {
+      return value in ['green', 'yellow', 'orange', 'red', 'purple', 'blue', 'sky', 'lime', 'pink', 'gray'];
+    }
+
+    // Optional task fields, absent on tasks created before they existed.
+    function hasValidLabels(data) {
+      return !('labelIds' in data)
+        || (data.labelIds is list && data.labelIds.size() <= 10);
+    }
+
+    function hasValidDueDate(data) {
+      return !('dueDate' in data)
+        || data.dueDate == null
+        || (data.dueDate is string && data.dueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
     // createdAt is set by the server on create and never changes afterwards.
     function createdAtIsValid() {
       return request.resource.data.createdAt == (
@@ -50,12 +66,14 @@ service cloud.firestore {
 
       match /tasks/{taskId} {
         function isValidTask(data) {
-          return data.keys().hasOnly(['title', 'description', 'columnId', 'position', 'createdAt', 'updatedAt'])
+          return data.keys().hasOnly(['title', 'description', 'columnId', 'position', 'labelIds', 'dueDate', 'createdAt', 'updatedAt'])
             && data.keys().hasAll(['title', 'description', 'columnId', 'position', 'createdAt', 'updatedAt'])
             && isShortString(data.title, 1, 200)
             && isShortString(data.description, 0, 2000)
             && isShortString(data.columnId, 1, 128)
             && isValidPosition(data.position)
+            && hasValidLabels(data)
+            && hasValidDueDate(data)
             && data.updatedAt == request.time
             && existsAfter(/databases/$(database)/documents/users/$(uid)/columns/$(data.columnId));
         }
@@ -63,6 +81,20 @@ service cloud.firestore {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid)
           && isValidTask(request.resource.data)
+          && createdAtIsValid();
+      }
+
+      match /labels/{labelId} {
+        function isValidLabel(data) {
+          return data.keys().hasOnly(['name', 'color', 'createdAt'])
+            && data.keys().hasAll(['name', 'color', 'createdAt'])
+            && isShortString(data.name, 1, 30)
+            && isLabelColor(data.color);
+        }
+
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && isValidLabel(request.resource.data)
           && createdAtIsValid();
       }
     }

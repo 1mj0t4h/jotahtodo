@@ -1,25 +1,26 @@
 import { useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { LIMITS, type Column, type Task } from '../board/types'
-import { InlineComposer } from './InlineComposer'
+import { LIMITS, type Column, type Label, type Task } from '../board/types'
 import { TaskCard } from './TaskCard'
 
 interface BoardColumnProps {
   column: Column
   tasks: Task[]
+  labelsById: Map<string, Label>
   isFirst: boolean
   isLast: boolean
   onRename: (title: string) => void
   onMove: (direction: -1 | 1) => void
   onDelete: () => void
-  onAddTask: (title: string) => void
+  onAddTask: () => void
   onOpenTask: (task: Task) => void
 }
 
 export function BoardColumn({
   column,
   tasks,
+  labelsById,
   isFirst,
   isLast,
   onRename,
@@ -92,19 +93,14 @@ export function BoardColumn({
       <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
         <ul ref={setNodeRef} className="column__list">
           {tasks.map((task) => (
-            <TaskCard key={task.id} task={task} onOpen={onOpenTask} />
+            <TaskCard key={task.id} task={task} labelsById={labelsById} onOpen={onOpenTask} />
           ))}
         </ul>
       </SortableContext>
 
-      <InlineComposer
-        triggerLabel="Añadir tarea"
-        placeholder="¿Qué hay que hacer?"
-        submitLabel="Añadir"
-        maxLength={LIMITS.taskTitle}
-        multiline
-        onSubmit={onAddTask}
-      />
+      <button type="button" className="composer__trigger" onClick={onAddTask}>
+        <span aria-hidden="true">+</span> Añadir tarea
+      </button>
     </section>
   )
 }

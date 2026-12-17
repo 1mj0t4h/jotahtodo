@@ -26,7 +26,9 @@
 
 - **Inicio de sesión con Google.** Cada persona tiene su propio tablero privado.
 - **Columnas personalizables.** Empieza con _Por hacer_, _En progreso_ y _Hecho_; crea, renombra, reordena o elimina columnas.
-- **Tareas con detalle.** Título, descripción y columna editables desde un diálogo.
+- **Tareas con detalle.** Se crean y editan en un popup con título, columna, etiquetas, fecha de vencimiento y descripción.
+- **Etiquetas de colores.** Crea, edita y elimina etiquetas con nombre y color, y aplícalas a cualquier tarea.
+- **Fechas de vencimiento.** Las tarjetas resaltan las tareas vencidas o que vencen pronto.
 - **Arrastrar y soltar** entre columnas y dentro de cada una, con mouse, pantalla táctil o teclado.
 - **Sincronización en tiempo real** con Cloud Firestore.
 - **Seguro por defecto.** Reglas de Firestore estrictas y probadas, sin secretos en el repositorio.
@@ -126,7 +128,8 @@ npm run deploy
 ```
 users/{uid}                      { createdAt }
 users/{uid}/columns/{columnId}   { title, position, createdAt }
-users/{uid}/tasks/{taskId}       { title, description, columnId, position, createdAt, updatedAt }
+users/{uid}/tasks/{taskId}       { title, description, columnId, position, labelIds, dueDate, createdAt, updatedAt }
+users/{uid}/labels/{labelId}     { name, color, createdAt }
 ```
 
 El orden de columnas y tareas usa posiciones numéricas: mover una tarjeta solo reescribe ese documento.

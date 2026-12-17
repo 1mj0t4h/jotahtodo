@@ -1,58 +1,179 @@
 import { useState, type FormEvent } from 'react'
-import { LIMITS, type Column, type Task } from '../board/types'
+import { dueStatus, formatDueDate } from '../board/dates'
+import { LIMITS, type Column, type Label, type LabelColor, type TaskDraft } from '../board/types'
+import { LabelPicker } from './LabelPicker'
 import { Modal } from './Modal'
 
 interface TaskDialogProps {
-  task: Task
+  mode: 'create' | 'edit'
+  initial: TaskDraft
   columns: Column[]
-  onSave: (changes: Pick<Task, 'title' | 'description'>) => void
-  onMove: (columnId: string) => void
-  onDelete: () => void
+  labels: Label[]
+  onSave: (draft: TaskDraft) => void
+  onDelete?: () => void
   onClose: () => void
+  onCreateLabel: (name: string, color: LabelColor) => string | null
+  onUpdateLabel: (labelId: string, changes: Pick<Label, 'name' | 'color'>) => void
+  onDeleteLabel: (labelId: string) => void
 }
 
-export function TaskDialog({ task, columns, onSave, onMove, onDelete, onClose }: TaskDialogProps) {
-  const [title, setTitle] = useState(task.title)
-  const [description, setDescription] = useState(task.description)
+export function TaskDialog({
+  mode,
+  initial,
+  columns,
+  labels,
+  onSave,
+  onDelete,
+  onClose,
+  onCreateLabel,
+  onUpdateLabel,
+  onDeleteLabel,
+}: TaskDialogProps) {
+  const [draft, setDraft] = useState<TaskDraft>(initial)
+  const [pickerOpen, setPickerOpen] = useState(false)
+
+  const update = (changes: Partial<TaskDraft>) => setDraft((current) => ({ ...current, ...changes }))
+
+  const labelsById = new Map(labels.map((l) => [l.id, l]))
+  const appliedLabels = draft.labelIds.flatMap((id) => labelsById.get(id) ?? [])
+
+  const toggleLabel = (labelId: string) =>
+    update({
+      labelIds: draft.labelIds.includes(labelId)
+        ? draft.labelIds.filter((id) => id !== labelId)
+        : [...draft.labelIds, labelId].slice(0, LIMITS.labelsPerTask),
+    })
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!title.trim()) return
-    onSave({ title, description })
+    if (!draft.title.trim()) return
+    // Drop ids of labels that were deleted while the dialog was open.
+    onSave({ ...draft, labelIds: draft.labelIds.filter((id) => labelsById.has(id)) })
     onClose()
   }
 
+  const title = mode === 'create' ? 'Nueva tarea' : 'Editar tarea'
+
   return (
-    <Modal title="Editar tarea" onClose={onClose}>
+    <Modal title={title} onClose={onClose}>
       <form className="task-form" onSubmit={submit}>
+        <div className="task-form__header">
+          <h2 className="modal__title">{title}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
+            ✕
+          </button>
+        </div>
+
         <label className="label" htmlFor="task-title">
           Título
         </label>
         <input
           id="task-title"
           className="field field--title"
-          value={title}
+          value={draft.title}
           maxLength={LIMITS.taskTitle}
-          onChange={(event) => setTitle(event.target.value)}
+          placeholder="¿Qué hay que hacer?"
+          onChange={(event) => update({ title: event.target.value })}
           required
           autoFocus
         />
 
-        <label className="label" htmlFor="task-column">
-          Columna
-        </label>
-        <select
-          id="task-column"
-          className="field"
-          value={task.columnId}
-          onChange={(event) => onMove(event.target.value)}
-        >
-          {columns.map((column) => (
-            <option key={column.id} value={column.id}>
-              {column.title}
-            </option>
+        <div className="task-form__grid">
+          <div>
+            <label className="label" htmlFor="task-column">
+              Columna
+            </label>
+            <select
+              id="task-column"
+              className="field"
+              value={draft.columnId}
+              onChange={(event) => update({ columnId: event.target.value })}
+            >
+              {columns.map((column) => (
+                <option key={column.id} value={column.id}>
+                  {column.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="label" htmlFor="task-due">
+              Fecha de vencimiento
+            </label>
+            <div className="date-field">
+              <input
+                id="task-due"
+                type="date"
+                className="field"
+                value={draft.dueDate ?? ''}
+                onChange={(event) => update({ dueDate: event.target.value || null })}
+              />
+              {draft.dueDate && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Quitar fecha"
+                  title="Quitar fecha"
+                  onClick={() => update({ dueDate: null })}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            {draft.dueDate && (
+              <p className="hint hint--left">
+                <span className={`due due--${dueStatus(draft.dueDate)}`}>{describeDue(draft.dueDate)}</span>
+              </p>
+            )}
+          </div>
+        </div>
+
+        <span className="label">Etiquetas</span>
+        <div className="task-form__labels">
+          {appliedLabels.map((label) => (
+            <button
+              key={label.id}
+              type="button"
+              className={`chip chip--${label.color} chip--removable`}
+              title="Quitar etiqueta"
+              onClick={() => toggleLabel(label.id)}
+            >
+              {label.name}
+              <span aria-hidden="true">✕</span>
+              <span className="sr-only">(quitar)</span>
+            </button>
           ))}
-        </select>
+          <div className="popover-anchor">
+            <button
+              type="button"
+              className="btn btn--secondary btn--small"
+              aria-expanded={pickerOpen}
+              onClick={() => setPickerOpen((open) => !open)}
+            >
+              + Etiqueta
+            </button>
+            {pickerOpen && (
+              <LabelPicker
+                labels={labels}
+                selectedIds={draft.labelIds}
+                onToggle={toggleLabel}
+                onCreate={(name, color) => {
+                  const id = onCreateLabel(name, color)
+                  if (id && draft.labelIds.length < LIMITS.labelsPerTask) {
+                    update({ labelIds: [...draft.labelIds, id] })
+                  }
+                }}
+                onUpdate={onUpdateLabel}
+                onDelete={(labelId) => {
+                  onDeleteLabel(labelId)
+                  update({ labelIds: draft.labelIds.filter((id) => id !== labelId) })
+                }}
+                onClose={() => setPickerOpen(false)}
+              />
+            )}
+          </div>
+        </div>
 
         <label className="label" htmlFor="task-description">
           Descripción
@@ -61,29 +182,47 @@ export function TaskDialog({ task, columns, onSave, onMove, onDelete, onClose }:
           id="task-description"
           className="field"
           rows={6}
-          value={description}
+          value={draft.description}
           maxLength={LIMITS.taskDescription}
           placeholder="Añade más detalles…"
-          onChange={(event) => setDescription(event.target.value)}
+          onChange={(event) => update({ description: event.target.value })}
         />
         <p className="hint">
-          {description.length}/{LIMITS.taskDescription}
+          {draft.description.length}/{LIMITS.taskDescription}
         </p>
 
         <div className="modal__actions modal__actions--split">
-          <button type="button" className="btn btn--danger-ghost" onClick={onDelete}>
-            Eliminar
-          </button>
+          {onDelete ? (
+            <button type="button" className="btn btn--danger-ghost" onClick={onDelete}>
+              Eliminar
+            </button>
+          ) : (
+            <span />
+          )}
           <div className="modal__actions">
             <button type="button" className="btn btn--ghost" onClick={onClose}>
               Cancelar
             </button>
-            <button type="submit" className="btn btn--primary" disabled={!title.trim()}>
-              Guardar
+            <button type="submit" className="btn btn--primary" disabled={!draft.title.trim()}>
+              {mode === 'create' ? 'Crear tarea' : 'Guardar'}
             </button>
           </div>
         </div>
       </form>
     </Modal>
   )
+}
+
+function describeDue(dueDate: string): string {
+  const label = formatDueDate(dueDate)
+  switch (dueStatus(dueDate)) {
+    case 'overdue':
+      return `Vencida (${label})`
+    case 'today':
+      return 'Vence hoy'
+    case 'soon':
+      return `Vence pronto (${label})`
+    default:
+      return `Vence el ${label}`
+  }
 }

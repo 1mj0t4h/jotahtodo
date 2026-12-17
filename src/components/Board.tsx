@@ -14,7 +14,7 @@ import {
 } from '@dnd-kit/core'
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { needsRebalance, positionAtEnd, positionForIndex } from '../board/ordering'
-import { LIMITS, type Task } from '../board/types'
+import { LIMITS, type Task, type TaskDraft } from '../board/types'
 import type { BoardState } from '../board/useBoard'
 import { BoardColumn } from './BoardColumn'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -28,7 +28,9 @@ const toLayout = (tasksByColumn: Record<string, Task[]>): Layout =>
   Object.fromEntries(Object.entries(tasksByColumn).map(([id, list]) => [id, list.map((t) => t.id)]))
 
 export function Board({ board }: { board: BoardState }) {
-  const { columns, tasksByColumn } = board
+  const { columns, tasksByColumn, labels } = board
+
+  const labelsById = useMemo(() => new Map(labels.map((l) => [l.id, l])), [labels])
 
   const tasksById = useMemo(() => {
     const map = new Map<string, Task>()
@@ -41,6 +43,7 @@ export function Board({ board }: { board: BoardState }) {
   const [dragLayout, setDragLayout] = useState<Layout | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
+  const [newTaskColumnId, setNewTaskColumnId] = useState<string | null>(null)
   const [columnToDelete, setColumnToDelete] = useState<string | null>(null)
 
   const layout = dragLayout ?? toLayout(tasksByColumn)
@@ -114,6 +117,14 @@ export function Board({ board }: { board: BoardState }) {
     finishDrag()
   }
 
+  const labelHandlers = {
+    columns,
+    labels,
+    onCreateLabel: board.addLabel,
+    onUpdateLabel: board.editLabel,
+    onDeleteLabel: board.removeLabel,
+  }
+
   const activeTask = activeId ? tasksById.get(activeId) : undefined
   const openTask = openTaskId ? tasksById.get(openTaskId) : undefined
   const deletingColumn = columns.find((c) => c.id === columnToDelete)
@@ -134,12 +145,13 @@ export function Board({ board }: { board: BoardState }) {
               key={column.id}
               column={column}
               tasks={(layout[column.id] ?? []).flatMap((id) => tasksById.get(id) ?? [])}
+              labelsById={labelsById}
               isFirst={index === 0}
               isLast={index === columns.length - 1}
               onRename={(title) => board.renameColumn(column.id, title)}
               onMove={(direction) => board.moveColumn(column.id, direction)}
               onDelete={() => setColumnToDelete(column.id)}
-              onAddTask={(title) => board.addTask(column.id, title)}
+              onAddTask={() => setNewTaskColumnId(column.id)}
               onOpenTask={(task) => setOpenTaskId(task.id)}
             />
           ))}
@@ -155,20 +167,35 @@ export function Board({ board }: { board: BoardState }) {
           </div>
         </div>
 
-        <DragOverlay>{activeTask ? <TaskCardOverlay task={activeTask} /> : null}</DragOverlay>
+        <DragOverlay>
+          {activeTask ? <TaskCardOverlay task={activeTask} labelsById={labelsById} /> : null}
+        </DragOverlay>
       </DndContext>
+
+      {newTaskColumnId && columns.some((c) => c.id === newTaskColumnId) && (
+        <TaskDialog
+          mode="create"
+          initial={emptyDraft(newTaskColumnId)}
+          {...labelHandlers}
+          onClose={() => setNewTaskColumnId(null)}
+          onSave={board.addTask}
+        />
+      )}
 
       {openTask && (
         <TaskDialog
           key={openTask.id}
-          task={openTask}
-          columns={columns}
+          mode="edit"
+          initial={toDraft(openTask)}
+          {...labelHandlers}
           onClose={() => setOpenTaskId(null)}
-          onSave={(changes) => board.editTask(openTask.id, changes)}
-          onMove={(columnId) => {
-            if (columnId === openTask.columnId) return
-            const positions = (tasksByColumn[columnId] ?? []).map((t) => t.position)
-            board.placeTask(openTask.id, columnId, positionAtEnd(positions))
+          onSave={(draft) => {
+            const { columnId, ...fields } = draft
+            board.editTask(openTask.id, fields)
+            if (columnId !== openTask.columnId) {
+              const positions = (tasksByColumn[columnId] ?? []).map((t) => t.position)
+              board.placeTask(openTask.id, columnId, positionAtEnd(positions))
+            }
           }}
           onDelete={() => {
             board.removeTask(openTask.id)
@@ -198,3 +225,19 @@ function deleteColumnMessage(title: string, taskCount: number): string {
     taskCount === 0 ? '' : taskCount === 1 ? ' junto con su tarea' : ` junto con sus ${taskCount} tareas`
   return `Se eliminará «${title}»${tasks}. Esta acción no se puede deshacer.`
 }
+
+const emptyDraft = (columnId: string): TaskDraft => ({
+  title: '',
+  description: '',
+  columnId,
+  labelIds: [],
+  dueDate: null,
+})
+
+const toDraft = ({ title, description, columnId, labelIds, dueDate }: Task): TaskDraft => ({
+  title,
+  description,
+  columnId,
+  labelIds,
+  dueDate,
+})
