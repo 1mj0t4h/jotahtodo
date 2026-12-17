@@ -182,6 +182,13 @@ describe('task validation', () => {
     await assertSucceeds(addDoc(tasks, newTask({ labelIds: [], dueDate: null })))
   })
 
+  it('accepts a card color from the palette, or none', async () => {
+    const tasks = collection(asUser(ALICE), 'users', ALICE, 'tasks')
+    await assertSucceeds(addDoc(tasks, newTask({ color: 'purple' })))
+    await assertSucceeds(addDoc(tasks, newTask({ color: null })))
+    await assertFails(addDoc(tasks, newTask({ color: '#000000' })))
+  })
+
   it('rejects invalid labels or due dates', async () => {
     const tasks = collection(asUser(ALICE), 'users', ALICE, 'tasks')
     await assertFails(addDoc(tasks, newTask({ labelIds: 'l1' })))

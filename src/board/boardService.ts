@@ -98,6 +98,7 @@ export function subscribeToTasks(
           position: Number(d.get('position') ?? 0),
           labelIds: Array.isArray(d.get('labelIds')) ? (d.get('labelIds') as unknown[]).map(String) : [],
           dueDate: isDateString(d.get('dueDate')) ? (d.get('dueDate') as string) : null,
+          color: isLabelColor(d.get('color')) ? (d.get('color') as LabelColor) : null,
         })),
       )
     },
@@ -149,6 +150,7 @@ export async function createTask(
     position: input.position,
     labelIds: cleanLabelIds(input.labelIds),
     dueDate: cleanDueDate(input.dueDate),
+    color: isLabelColor(input.color) ? input.color : null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
@@ -169,6 +171,7 @@ export async function updateTask(
     ...(changes.position !== undefined && { position: changes.position }),
     ...(changes.labelIds !== undefined && { labelIds: cleanLabelIds(changes.labelIds) }),
     ...(changes.dueDate !== undefined && { dueDate: cleanDueDate(changes.dueDate) }),
+    ...(changes.color !== undefined && { color: isLabelColor(changes.color) ? changes.color : null }),
     updatedAt: serverTimestamp(),
   })
 }

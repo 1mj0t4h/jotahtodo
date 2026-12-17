@@ -14,6 +14,7 @@ export interface BoardState {
   addColumn: (title: string) => void
   renameColumn: (columnId: string, title: string) => void
   moveColumn: (columnId: string, direction: -1 | 1) => void
+  placeColumn: (columnId: string, position: number) => void
   removeColumn: (columnId: string) => void
   addTask: (draft: TaskDraft) => void
   editTask: (taskId: string, changes: Partial<TaskDraft>) => void
@@ -117,6 +118,14 @@ export function useBoard(uid: string): BoardState {
     [run, sortedColumns, uid],
   )
 
+  const placeColumn = useCallback(
+    (columnId: string, position: number) => {
+      if (!db) return
+      run(service.updateColumn(db, uid, columnId, { position }))
+    },
+    [run, uid],
+  )
+
   const removeColumn = useCallback(
     (columnId: string) => {
       if (!db) return
@@ -207,6 +216,7 @@ export function useBoard(uid: string): BoardState {
     addColumn,
     renameColumn,
     moveColumn,
+    placeColumn,
     removeColumn,
     addTask,
     editTask,

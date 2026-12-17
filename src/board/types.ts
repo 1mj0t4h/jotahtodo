@@ -47,10 +47,12 @@ export interface Task {
   labelIds: string[]
   /** Due date as `YYYY-MM-DD`, or null when the task has none. */
   dueDate: string | null
+  /** Card background color, or null for the default card. */
+  color: LabelColor | null
 }
 
 /** Editable fields of a task, used by the create/edit dialog. */
-export type TaskDraft = Pick<Task, 'title' | 'description' | 'columnId' | 'labelIds' | 'dueDate'>
+export type TaskDraft = Pick<Task, 'title' | 'description' | 'columnId' | 'labelIds' | 'dueDate' | 'color'>
 
 export const LIMITS = {
   columnTitle: 60,

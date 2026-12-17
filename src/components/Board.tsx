@@ -4,25 +4,73 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
+  closestCenter,
   closestCorners,
   useSensor,
   useSensors,
   type DragEndEvent,
   type DragOverEvent,
+  type CollisionDetection,
+  type KeyboardCoordinateGetter,
   type DragStartEvent,
   type UniqueIdentifier,
 } from '@dnd-kit/core'
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import {
+  SortableContext,
+  arrayMove,
+  horizontalListSortingStrategy,
+  sortableKeyboardCoordinates,
+} from '@dnd-kit/sortable'
 import { needsRebalance, positionAtEnd, positionForIndex } from '../board/ordering'
 import { LIMITS, type Task, type TaskDraft } from '../board/types'
 import type { BoardState } from '../board/useBoard'
-import { BoardColumn } from './BoardColumn'
+import { BoardColumn, COLUMN_DRAG_PREFIX } from './BoardColumn'
 import { ConfirmDialog } from './ConfirmDialog'
 import { InlineComposer } from './InlineComposer'
 import { TaskCardOverlay } from './TaskCard'
 import { TaskDialog } from './TaskDialog'
 
 type Layout = Record<string, string[]>
+
+const isColumnDrag = (id: UniqueIdentifier) => String(id).startsWith(COLUMN_DRAG_PREFIX)
+const columnIdFromDrag = (id: UniqueIdentifier) => String(id).slice(COLUMN_DRAG_PREFIX.length)
+
+/** Columns only collide with columns, and cards only with cards and column drop areas. */
+const collisionDetection: CollisionDetection = (args) => {
+  const columnDrag = isColumnDrag(args.active.id)
+  const droppableContainers = args.droppableContainers.filter(
+    (container) => isColumnDrag(container.id) === columnDrag,
+  )
+  return columnDrag
+    ? closestCenter({ ...args, droppableContainers })
+    : closestCorners({ ...args, droppableContainers })
+}
+
+/**
+ * Arrow keys move a column to its left or right neighbour; cards keep the
+ * default sortable keyboard behaviour.
+ */
+const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
+  const { active, collisionRect, droppableRects, droppableContainers } = args.context
+  if (!active || !isColumnDrag(active.id)) return sortableKeyboardCoordinates(event, args)
+
+  const step = event.code === 'ArrowRight' ? 1 : event.code === 'ArrowLeft' ? -1 : 0
+  if (event.code === 'ArrowUp' || event.code === 'ArrowDown') event.preventDefault()
+  if (!step || !collisionRect) return undefined
+  event.preventDefault()
+
+  let target: { left: number; top: number } | undefined
+  for (const container of droppableContainers.getEnabled()) {
+    if (container.id === active.id || !isColumnDrag(container.id)) continue
+    const rect = droppableRects.get(container.id)
+    if (!rect) continue
+    const distance = (rect.left - collisionRect.left) * step
+    if (distance > 1 && (!target || distance < (target.left - collisionRect.left) * step)) {
+      target = rect
+    }
+  }
+  return target ? { x: target.left, y: collisionRect.top } : undefined
+}
 
 const toLayout = (tasksByColumn: Record<string, Task[]>): Layout =>
   Object.fromEntries(Object.entries(tasksByColumn).map(([id, list]) => [id, list.map((t) => t.id)]))
@@ -50,7 +98,7 @@ export function Board({ board }: { board: BoardState }) {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, { coordinateGetter: keyboardCoordinates }),
   )
 
   const findColumn = (id: UniqueIdentifier, current: Layout): string | undefined => {
@@ -61,11 +109,12 @@ export function Board({ board }: { board: BoardState }) {
 
   const handleDragStart = ({ active }: DragStartEvent) => {
     setActiveId(String(active.id))
+    if (isColumnDrag(active.id)) return
     setDragLayout(toLayout(tasksByColumn))
   }
 
   const handleDragOver = ({ active, over }: DragOverEvent) => {
-    if (!over) return
+    if (!over || isColumnDrag(active.id)) return
     setDragLayout((current) => {
       if (!current) return current
       const from = findColumn(active.id, current)
@@ -90,7 +139,22 @@ export function Board({ board }: { board: BoardState }) {
     setDragLayout(null)
   }
 
+  const handleColumnDragEnd = (activeId: UniqueIdentifier, overId: UniqueIdentifier | undefined) => {
+    if (!overId || activeId === overId) return
+    const ids = columns.map((c) => c.id)
+    const from = ids.indexOf(columnIdFromDrag(activeId))
+    const to = ids.indexOf(columnIdFromDrag(overId))
+    if (from < 0 || to < 0) return
+    const ordered = arrayMove(ids, from, to)
+    const positionOf = (id: string) => columns.find((c) => c.id === id)?.position ?? 0
+    board.placeColumn(ordered[to], positionForIndex(ordered, to, positionOf))
+  }
+
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (isColumnDrag(active.id)) {
+      handleColumnDragEnd(active.id, over?.id)
+      return finishDrag()
+    }
     const current = dragLayout
     const task = tasksById.get(String(active.id))
     if (!over || !current || !task) return finishDrag()
@@ -133,13 +197,17 @@ export function Board({ board }: { board: BoardState }) {
     <>
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={collisionDetection}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
         onDragCancel={finishDrag}
       >
         <div className="board">
+          <SortableContext
+            items={columns.map((c) => `${COLUMN_DRAG_PREFIX}${c.id}`)}
+            strategy={horizontalListSortingStrategy}
+          >
           {columns.map((column, index) => (
             <BoardColumn
               key={column.id}
@@ -155,6 +223,7 @@ export function Board({ board }: { board: BoardState }) {
               onOpenTask={(task) => setOpenTaskId(task.id)}
             />
           ))}
+          </SortableContext>
 
           <div className="column column--new">
             <InlineComposer
@@ -232,12 +301,14 @@ const emptyDraft = (columnId: string): TaskDraft => ({
   columnId,
   labelIds: [],
   dueDate: null,
+  color: null,
 })
 
-const toDraft = ({ title, description, columnId, labelIds, dueDate }: Task): TaskDraft => ({
+const toDraft = ({ title, description, columnId, labelIds, dueDate, color }: Task): TaskDraft => ({
   title,
   description,
   columnId,
   labelIds,
   dueDate,
+  color,
 })

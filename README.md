@@ -25,9 +25,10 @@
 ## Funcionalidades
 
 - **Inicio de sesión con Google.** Cada persona tiene su propio tablero privado.
-- **Columnas personalizables.** Empieza con _Por hacer_, _En progreso_ y _Hecho_; crea, renombra, reordena o elimina columnas.
+- **Columnas personalizables.** Empieza con _Por hacer_, _En progreso_ y _Hecho_; crea, renombra, elimina y reordena columnas arrastrándolas.
 - **Tareas con detalle.** Se crean y editan en un popup con título, columna, etiquetas, fecha de vencimiento y descripción.
 - **Etiquetas de colores.** Crea, edita y elimina etiquetas con nombre y color, y aplícalas a cualquier tarea.
+- **Tarjetas de colores.** Cada tarjeta puede tener un color de fondo, elegido para que el texto blanco se lea bien sobre el tema oscuro.
 - **Fechas de vencimiento.** Las tarjetas resaltan las tareas vencidas o que vencen pronto.
 - **Arrastrar y soltar** entre columnas y dentro de cada una, con mouse, pantalla táctil o teclado.
 - **Sincronización en tiempo real** con Cloud Firestore.

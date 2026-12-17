@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { LIMITS, type Column, type Label, type Task } from '../board/types'
 import { TaskCard } from './TaskCard'
 
@@ -17,6 +18,9 @@ interface BoardColumnProps {
   onOpenTask: (task: Task) => void
 }
 
+/** Prefix that tells column drags apart from task drags (and from the column drop areas). */
+export const COLUMN_DRAG_PREFIX = 'column:'
+
 export function BoardColumn({
   column,
   tasks,
@@ -29,8 +33,13 @@ export function BoardColumn({
   onAddTask,
   onOpenTask,
 }: BoardColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({ id: column.id, data: { type: 'column' } })
   const [editing, setEditing] = useState(false)
+  const { setNodeRef, isOver } = useDroppable({ id: column.id, data: { type: 'column' } })
+  const sortable = useSortable({
+    id: `${COLUMN_DRAG_PREFIX}${column.id}`,
+    data: { type: 'column-sortable' },
+    disabled: editing,
+  })
   const [menuOpen, setMenuOpen] = useState(false)
 
   const commitTitle = (value: string) => {
@@ -39,8 +48,32 @@ export function BoardColumn({
   }
 
   return (
-    <section className={`column${isOver ? ' column--over' : ''}`} aria-label={column.title}>
-      <header className="column__header">
+    <section
+      ref={sortable.setNodeRef}
+      style={{ transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition }}
+      className={`column${isOver ? ' column--over' : ''}${sortable.isDragging ? ' column--dragging' : ''}`}
+      aria-label={column.title}
+    >
+      {/* The whole header drags with the pointer; the grip is the keyboard handle. */}
+      <header
+        className="column__header"
+        onPointerDown={(event) => sortable.listeners?.onPointerDown?.(event)}
+      >
+        <button
+          type="button"
+          className="icon-btn column__grip"
+          aria-label={`Mover columna ${column.title}`}
+          title="Arrastra para mover la columna"
+          {...sortable.attributes}
+          onKeyDown={(event) => sortable.listeners?.onKeyDown?.(event)}
+        >
+          <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true">
+            {[3, 8, 13].flatMap((y) => [
+              <circle key={`a${y}`} cx="3.5" cy={y} r="1.4" fill="currentColor" />,
+              <circle key={`b${y}`} cx="8.5" cy={y} r="1.4" fill="currentColor" />,
+            ])}
+          </svg>
+        </button>
         {editing ? (
           <input
             className="field field--column-title"

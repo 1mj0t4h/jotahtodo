@@ -19,7 +19,7 @@ export function TaskCard({ task, labelsById, onOpen }: TaskCardProps) {
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`card${isDragging ? ' card--placeholder' : ''}`}
+      className={`card${task.color ? ` card--${task.color}` : ''}${isDragging ? ' card--placeholder' : ''}`}
       {...attributes}
       {...listeners}
       aria-roledescription="tarjeta arrastrable"
@@ -85,7 +85,7 @@ export function TaskCardContent({ task, labelsById }: { task: Task; labelsById: 
 
 export function TaskCardOverlay({ task, labelsById }: { task: Task; labelsById: Map<string, Label> }) {
   return (
-    <div className="card card--overlay">
+    <div className={`card card--overlay${task.color ? ` card--${task.color}` : ''}`}>
       <TaskCardContent task={task} labelsById={labelsById} />
     </div>
   )

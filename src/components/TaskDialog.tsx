@@ -1,6 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { dueStatus, formatDueDate } from '../board/dates'
-import { LIMITS, type Column, type Label, type LabelColor, type TaskDraft } from '../board/types'
+import {
+  LABEL_COLORS,
+  LABEL_COLOR_NAMES,
+  LIMITS,
+  type Column,
+  type Label,
+  type LabelColor,
+  type TaskDraft,
+} from '../board/types'
 import { LabelPicker } from './LabelPicker'
 import { Modal } from './Modal'
 
@@ -173,6 +181,31 @@ export function TaskDialog({
               />
             )}
           </div>
+        </div>
+
+        <span className="label">Color de la tarjeta</span>
+        <div className="card-colors" role="radiogroup" aria-label="Color de la tarjeta">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={draft.color === null}
+            className={`card-color card-color--none${draft.color === null ? ' card-color--active' : ''}`}
+            onClick={() => update({ color: null })}
+          >
+            Ninguno
+          </button>
+          {LABEL_COLORS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="radio"
+              aria-checked={draft.color === option}
+              aria-label={LABEL_COLOR_NAMES[option]}
+              title={LABEL_COLOR_NAMES[option]}
+              className={`card-color card--${option}${draft.color === option ? ' card-color--active' : ''}`}
+              onClick={() => update({ color: option })}
+            />
+          ))}
         </div>
 
         <label className="label" htmlFor="task-description">
