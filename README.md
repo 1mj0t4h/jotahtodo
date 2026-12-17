@@ -96,6 +96,19 @@ npx firebase emulators:start --only auth,firestore --project demo-jotahtodo
 
 ## Despliegue
 
+### GitHub Pages
+
+El workflow [`pages.yml`](.github/workflows/pages.yml) publica la app en cada push a `main`.
+
+1. **Settings → Pages → Source:** selecciona **GitHub Actions**.
+2. **Settings → Secrets and variables → Actions:** crea los secretos `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID` y `VITE_FIREBASE_APP_ID`.
+3. **Firebase → Authentication → Configuración → Dominios autorizados:** agrega `<usuario>.github.io`.
+4. Publica las reglas de Firestore con `npm run deploy:rules`.
+
+> La config web de Firebase termina dentro del JavaScript publicado (así funciona cualquier app web de Firebase). No da acceso a los datos: eso lo controlan el login y las reglas de Firestore.
+
+### Firebase Hosting
+
 ```bash
 npx firebase login
 npx firebase use --add      # elige tu proyecto; crea .firebaserc (ignorado por git)
