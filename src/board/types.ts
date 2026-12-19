@@ -38,6 +38,12 @@ export interface Label {
   color: LabelColor
 }
 
+export interface ChecklistItem {
+  id: string
+  text: string
+  done: boolean
+}
+
 export interface Task {
   id: string
   title: string
@@ -49,10 +55,12 @@ export interface Task {
   dueDate: string | null
   /** Card background color, or null for the default card. */
   color: LabelColor | null
+  /** Sub-tasks shown as a checklist inside the card. */
+  checklist: ChecklistItem[]
 }
 
 /** Editable fields of a task, used by the create/edit dialog. */
-export type TaskDraft = Pick<Task, 'title' | 'description' | 'columnId' | 'labelIds' | 'dueDate' | 'color'>
+export type TaskDraft = Pick<Task, 'title' | 'description' | 'columnId' | 'labelIds' | 'dueDate' | 'color' | 'checklist'>
 
 export const LIMITS = {
   columnTitle: 60,
@@ -60,6 +68,8 @@ export const LIMITS = {
   taskDescription: 2000,
   labelName: 30,
   labelsPerTask: 10,
+  checklistItems: 50,
+  checklistText: 200,
 } as const
 
 export const DEFAULT_COLUMNS = ['Por hacer', 'En progreso', 'Hecho'] as const

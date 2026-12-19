@@ -723,28 +723,142 @@ code {
   display: inline-flex;
 }
 
+/* Estimated date: plain text, no colored background */
 .due {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.1rem 0.4rem;
-  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
   font-weight: 600;
 }
 
-.due--overdue {
-  background: var(--danger-soft);
-  color: #ff8a73;
+/* Checklist progress on cards */
+.checks {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
 }
 
-.due--today,
-.due--soon {
-  background: rgb(255 193 7 / 0.14);
-  color: #ffcf4d;
+.checks__percent {
+  font-weight: 400;
 }
 
-.due--later {
+.checks--done {
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: #216e4e;
+  color: #fff;
+}
+
+/* Checklist editor */
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.checklist__progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
+}
+
+.checklist__percent {
+  min-width: 2.6rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.progress {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--card);
+}
+
+.progress__bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 160ms ease;
+}
+
+.progress__bar--done {
+  background: #2fa36b;
+}
+
+.checklist__items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 6px;
+}
+
+.checklist__item:hover {
+  background: var(--card);
+}
+
+.checklist__item input[type='checkbox'] {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.checklist__text {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.checklist__text:focus {
+  border-color: var(--border);
+  background: var(--bg);
+  outline: none;
+}
+
+.checklist__item--done .checklist__text {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.checklist__remove {
+  opacity: 0;
+}
+
+.checklist__item:hover .checklist__remove,
+.checklist__remove:focus-visible {
+  opacity: 1;
+}
+
+.checklist__new {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.checklist__new .field {
+  flex: 1;
 }
 
 /* Task dialog */

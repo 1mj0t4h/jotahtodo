@@ -302,13 +302,15 @@ const emptyDraft = (columnId: string): TaskDraft => ({
   labelIds: [],
   dueDate: null,
   color: null,
+  checklist: [],
 })
 
-const toDraft = ({ title, description, columnId, labelIds, dueDate, color }: Task): TaskDraft => ({
+const toDraft = ({ title, description, columnId, labelIds, dueDate, color, checklist }: Task): TaskDraft => ({
   title,
   description,
   columnId,
   labelIds,
   dueDate,
   color,
+  checklist,
 })

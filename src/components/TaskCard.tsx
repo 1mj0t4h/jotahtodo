@@ -1,5 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { checklistProgress } from '../board/checklist'
 import { dueStatus, formatDueDate } from '../board/dates'
 import type { Label, Task } from '../board/types'
 
@@ -35,15 +36,16 @@ export function TaskCard({ task, labelsById, onOpen }: TaskCardProps) {
 }
 
 const DUE_LABELS = {
-  overdue: 'Vencida',
-  today: 'Vence hoy',
-  soon: 'Vence pronto',
-  later: 'Vence',
+  overdue: 'Fecha estimada pasada',
+  today: 'Estimada para hoy',
+  soon: 'Estimada pronto',
+  later: 'Fecha estimada',
 } as const
 
 export function TaskCardContent({ task, labelsById }: { task: Task; labelsById: Map<string, Label> }) {
   const labels = task.labelIds.flatMap((id) => labelsById.get(id) ?? [])
   const status = task.dueDate ? dueStatus(task.dueDate) : null
+  const progress = checklistProgress(task.checklist)
 
   return (
     <>
@@ -57,7 +59,7 @@ export function TaskCardContent({ task, labelsById }: { task: Task; labelsById: 
         </span>
       )}
       <span className="card__title">{task.title}</span>
-      {(task.dueDate || task.description) && (
+      {(task.dueDate || task.description || progress.total > 0) && (
         <span className="card__meta">
           {task.dueDate && status && (
             <span className={`due due--${status}`} title={DUE_LABELS[status]}>
@@ -67,6 +69,20 @@ export function TaskCardContent({ task, labelsById }: { task: Task; labelsById: 
               </svg>
               <span className="sr-only">{DUE_LABELS[status]}:</span>
               {formatDueDate(task.dueDate)}
+            </span>
+          )}
+          {progress.total > 0 && (
+            <span
+              className={`checks${progress.done === progress.total ? ' checks--done' : ''}`}
+              title={`${progress.done} de ${progress.total} subtareas completadas (${progress.percent}%)`}
+            >
+              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="1.75" y="1.75" width="12.5" height="12.5" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M4.8 8.2l2.2 2.2 4.3-4.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="sr-only">Subtareas completadas:</span>
+              {progress.done}/{progress.total}
+              <span className="checks__percent">· {progress.percent}%</span>
             </span>
           )}
           {task.description && (

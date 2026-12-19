@@ -27,6 +27,7 @@ import {
   type Task,
   type TaskDraft,
 } from './types'
+import { cleanChecklist } from './checklist'
 
 // Firestore allows at most 500 writes per batch.
 const MAX_BATCH_WRITES = 500
@@ -99,6 +100,7 @@ export function subscribeToTasks(
           labelIds: Array.isArray(d.get('labelIds')) ? (d.get('labelIds') as unknown[]).map(String) : [],
           dueDate: isDateString(d.get('dueDate')) ? (d.get('dueDate') as string) : null,
           color: isLabelColor(d.get('color')) ? (d.get('color') as LabelColor) : null,
+          checklist: cleanChecklist(d.get('checklist')),
         })),
       )
     },
@@ -151,6 +153,7 @@ export async function createTask(
     labelIds: cleanLabelIds(input.labelIds),
     dueDate: cleanDueDate(input.dueDate),
     color: isLabelColor(input.color) ? input.color : null,
+    checklist: cleanChecklist(input.checklist),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
@@ -172,6 +175,7 @@ export async function updateTask(
     ...(changes.labelIds !== undefined && { labelIds: cleanLabelIds(changes.labelIds) }),
     ...(changes.dueDate !== undefined && { dueDate: cleanDueDate(changes.dueDate) }),
     ...(changes.color !== undefined && { color: isLabelColor(changes.color) ? changes.color : null }),
+    ...(changes.checklist !== undefined && { checklist: cleanChecklist(changes.checklist) }),
     updatedAt: serverTimestamp(),
   })
 }

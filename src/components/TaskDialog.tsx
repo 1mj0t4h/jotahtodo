@@ -9,6 +9,7 @@ import {
   type LabelColor,
   type TaskDraft,
 } from '../board/types'
+import { ChecklistEditor } from './ChecklistEditor'
 import { LabelPicker } from './LabelPicker'
 import { Modal } from './Modal'
 
@@ -56,7 +57,11 @@ export function TaskDialog({
     event.preventDefault()
     if (!draft.title.trim()) return
     // Drop ids of labels that were deleted while the dialog was open.
-    onSave({ ...draft, labelIds: draft.labelIds.filter((id) => labelsById.has(id)) })
+    onSave({
+      ...draft,
+      labelIds: draft.labelIds.filter((id) => labelsById.has(id)),
+      checklist: draft.checklist.filter((item) => item.text.trim()),
+    })
     onClose()
   }
 
@@ -107,7 +112,7 @@ export function TaskDialog({
 
           <div>
             <label className="label" htmlFor="task-due">
-              Fecha de vencimiento
+              Fecha estimada
             </label>
             <div className="date-field">
               <input
@@ -224,6 +229,9 @@ export function TaskDialog({
           {draft.description.length}/{LIMITS.taskDescription}
         </p>
 
+        <span className="label">Subtareas</span>
+        <ChecklistEditor items={draft.checklist} onChange={(checklist) => update({ checklist })} />
+
         <div className="modal__actions modal__actions--split">
           {onDelete ? (
             <button type="button" className="btn btn--danger-ghost" onClick={onDelete}>
@@ -250,12 +258,12 @@ function describeDue(dueDate: string): string {
   const label = formatDueDate(dueDate)
   switch (dueStatus(dueDate)) {
     case 'overdue':
-      return `Vencida (${label})`
+      return `Fecha estimada pasada (${label})`
     case 'today':
-      return 'Vence hoy'
+      return 'Estimada para hoy'
     case 'soon':
-      return `Vence pronto (${label})`
+      return `Estimada pronto (${label})`
     default:
-      return `Vence el ${label}`
+      return `Estimada para el ${label}`
   }
 }

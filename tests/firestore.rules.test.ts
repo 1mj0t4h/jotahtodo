@@ -189,6 +189,15 @@ describe('task validation', () => {
     await assertFails(addDoc(tasks, newTask({ color: '#000000' })))
   })
 
+  it('accepts a checklist of up to 50 sub-tasks', async () => {
+    const tasks = collection(asUser(ALICE), 'users', ALICE, 'tasks')
+    const item = (i: number) => ({ id: `i${i}`, text: `Paso ${i}`, done: i % 2 === 0 })
+    await assertSucceeds(addDoc(tasks, newTask({ checklist: [item(1), item(2)] })))
+    await assertSucceeds(addDoc(tasks, newTask({ checklist: [] })))
+    await assertFails(addDoc(tasks, newTask({ checklist: Array.from({ length: 51 }, (_, i) => item(i)) })))
+    await assertFails(addDoc(tasks, newTask({ checklist: 'hecho' })))
+  })
+
   it('rejects invalid labels or due dates', async () => {
     const tasks = collection(asUser(ALICE), 'users', ALICE, 'tasks')
     await assertFails(addDoc(tasks, newTask({ labelIds: 'l1' })))

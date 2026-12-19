@@ -38,6 +38,11 @@ service cloud.firestore {
       return !('color' in data) || data.color == null || isLabelColor(data.color);
     }
 
+    function hasValidChecklist(data) {
+      return !('checklist' in data)
+        || (data.checklist is list && data.checklist.size() <= 50);
+    }
+
     // createdAt is set by the server on create and never changes afterwards.
     function createdAtIsValid() {
       return request.resource.data.createdAt == (
@@ -70,7 +75,7 @@ service cloud.firestore {
 
       match /tasks/{taskId} {
         function isValidTask(data) {
-          return data.keys().hasOnly(['title', 'description', 'columnId', 'position', 'labelIds', 'dueDate', 'color', 'createdAt', 'updatedAt'])
+          return data.keys().hasOnly(['title', 'description', 'columnId', 'position', 'labelIds', 'dueDate', 'color', 'checklist', 'createdAt', 'updatedAt'])
             && data.keys().hasAll(['title', 'description', 'columnId', 'position', 'createdAt', 'updatedAt'])
             && isShortString(data.title, 1, 200)
             && isShortString(data.description, 0, 2000)
@@ -79,6 +84,7 @@ service cloud.firestore {
             && hasValidLabels(data)
             && hasValidDueDate(data)
             && hasValidColor(data)
+            && hasValidChecklist(data)
             && data.updatedAt == request.time
             && existsAfter(/databases/$(database)/documents/users/$(uid)/columns/$(data.columnId));
         }
